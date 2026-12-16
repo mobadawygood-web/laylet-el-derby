@@ -119,7 +119,7 @@ window.Derby3D = (() => {
     return m;
   }
   function person(m,a,c,active,time){
-    const skin=['#ddb595','#a67158','#e0b18b','#95664f'][a.n%4],hair=['#23232c','#281b1d','#171a23','#322927'][a.n%4];
+    const skin=['#ddb595','#a67158','#e0b18b','#95664f'][a.skin??a.n%4],hair=['#23232c','#633824','#ad803d','#30283c'][a.hair??a.n%4];
     const angle=Math.atan2(a.fx,a.fz),cs=Math.cos(angle),sn=Math.sin(angle);
     const was=a.drawStep??a.step;a.drawStep=a.step;
     a.stride=(a.stride||0)*.78+Math.min(1,Math.abs(a.step-was)*10)*.22;
@@ -252,7 +252,7 @@ window.Derby3D = (() => {
         for(let i=0;i<20;i++){const a=i*TAU/20,b=(i+1)*TAU/20,r=.49;beam(m,[x+Math.cos(a)*r,y+Math.sin(a)*r,z],[x+Math.cos(b)*r,y+Math.sin(b)*r,z],.065,'#d9fb67',3,.065,true);}
         for(let p=0;p<1;p+=.0625){const zz=exp(10,z,p),xx=x*p;line(m,xx,zz,xx+x*.019,zz-.78,.066,'#a7d068',.04);}
       }
-      for(const a of s.actors)person(m,a,a.side?'#399bfd':s.color,a===player&&mode!=='intro',time);
+      for(const a of s.actors)person(m,a,a.color||(a.side?'#399bfd':s.color),a===player&&mode!=='intro',time);
       shadow(m,ball.x,ball.z,.51,.38);
       oval(m,ball.x,Math.max(.42,ball.y),ball.z,.405,.405,.405,'#f5f4df',time*(ball.owner?2:6),7,12,true,time*(ball.owner?2:8));
       for(const p of s.particles.slice(-35))block(m,p.x,p.y,p.z,.09+p.t*.16,.12,.10,p.c,true,p.t*3);
@@ -265,7 +265,7 @@ window.Derby3D = (() => {
         if(!el.hidden){el.style.setProperty('--xx',x+'px');el.style.setProperty('--yy',y+'px')}
       }
     }
-    return {resize,draw,toggle(){tactical=!tactical;return tactical},get backend(){return backend}};
+    return {resize,draw,project(x,y,z){if(!c)return null;const p=cv(c,x,y,z);return p[2]<near?null:pixel(c,p)},toggle(){tactical=!tactical;return tactical},get backend(){return backend}};
   }
   const aimX=a=>a*8.4;
   return {create};

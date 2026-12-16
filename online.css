@@ -1,0 +1,51 @@
+:root{--online:#bcff71;--outline:#698b785c}
+#intro #onlineStart,#intro #start{width:100%;margin:0 0 9px}
+#intro #start{background:#122e2ad9}
+#onlineNav{color:var(--online)}
+#onlineDialog{width:min(670px,94vw);max-height:90dvh;padding:0;border-radius:23px;background:linear-gradient(145deg,#142c2b,#091819 70%);border:1px solid #759a8a82;box-shadow:0 25px 100px #000a;color:#f0f8ed}
+#onlineDialog::backdrop{background:#030a12cc;backdrop-filter:blur(6px)}
+#onlinePanel{padding:clamp(17px,4vw,29px)}
+#onlinePanel header{display:flex;justify-content:space-between;align-items:flex-start;gap:9px;margin-bottom:15px}
+#onlinePanel h2{margin:0;font-size:clamp(1.45rem,6vw,2.30rem);letter-spacing:-.04em}
+#onlinePanel h3{margin:0 0 7px;font-size:1.04rem}
+#onlinePanel .ol-tag{display:block;letter-spacing:.12em;font-size:.68rem;font-weight:bold;color:var(--online);margin:0 0 5px}
+#onlinePanel .ol-copy,#onlinePanel .ol-caption{line-height:1.55;color:#b9ccc1;font-size:.91rem;margin:7px 0 12px}
+#onlinePanel .ol-error{min-height:23px;margin:5px 0 4px;line-height:1.45;color:#ffd097}
+#onlinePanel .online-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#onlinePanel .ol-card{border:1px solid var(--outline);background:#102624;padding:14px;border-radius:13px;min-width:0}
+#onlinePanel .ol-card strong{color:#e3ffb5}
+#onlinePanel button{min-height:44px}
+#onlinePanel .ol-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:14px 0 4px}
+#onlinePanel input,#onlinePanel select{height:44px;width:100%;padding:.52rem .71rem;background:#0b1d20;color:#fff;border:1px solid #678477;border-radius:9px;font:inherit}
+#onlinePanel label{font-size:.87rem;display:grid;gap:5px;color:#e7f0de;margin:0 0 9px}
+#onlinePanel input:focus-visible,#onlinePanel select:focus-visible{outline:2px solid var(--online)}
+#onlinePanel #olJoinCode{direction:ltr;letter-spacing:.46em;font-weight:900;font-variant-numeric:tabular-nums;text-align:center;font-size:1.17rem}
+#onlinePanel .ol-code{direction:ltr;letter-spacing:.20em;line-height:1.16;font-size:clamp(2.1rem,8vw,3.45rem);font-weight:900;color:#e8ffab;white-space:nowrap;font-variant-numeric:tabular-nums}
+#onlinePanel .ol-identity{width:100%;background:#101f22;border:1px solid var(--outline);display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:right;margin:0 0 12px}
+.ol-badge{display:inline-flex;color:#11231b;background:#d8ff79;border-radius:9px;padding:5px 9px;font-weight:900;white-space:nowrap;font-size:.87rem}
+.ol-roster{list-style:none;padding:0;display:grid;gap:7px;margin:12px 0 4px}
+.ol-roster li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--outline);border-radius:9px;overflow-wrap:anywhere}
+.ol-roster .online-dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-left:7px;background:var(--color);box-shadow:0 0 0 2px #ffffff1c}
+.ol-up{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--outline)}
+.ol-up button{min-width:95px}
+#onlineBar{position:absolute;z-index:4;bottom:25px;left:3%;right:3%;display:flex;align-items:center;gap:10px;justify-content:space-between;pointer-events:none}
+#onlineStatus{background:#102925e8;pointer-events:auto;color:#dbffc0;font-size:.86rem}
+.stamina{width:clamp(100px,26vw,230px);height:7px;background:#091c20;border-radius:99px;overflow:hidden;border:1px solid #b2dca67a}
+#onlineEnergy{display:block;width:100%;background:#adff7a;height:100%;transform-origin:right;transform:scaleX(1)}
+#onlineNames{position:absolute;inset:0;pointer-events:none;z-index:2}
+.ol-world{position:absolute;left:var(--xx);top:var(--yy);transform:translate(-50%,-105%);background:#0b2025d9;color:#eaffdc;border:1px solid #a8d0ac65;border-radius:8px;padding:3px 7px;white-space:nowrap;font-size:.72rem;line-height:1.2}
+.ol-world[data-self=true]{border-color:#ddff84;color:#e8ffa8}
+#game[data-mode=online] #hint{bottom:82px}
+#game[data-mode=online] #meter{bottom:125px}
+#game[data-mode=online] .touch{bottom:80px}
+#game[data-mode=online][data-controls=true] #hint{bottom:235px}
+#game[data-mode=online][data-controls=true] #meter{bottom:86px}
+@media(max-width:550px){
+  #onlinePanel .online-grid{gap:7px}.ol-card{padding:10px!important}#onlineDialog{max-height:88dvh}
+  #onlineBar{bottom:11px}#onlineNav{font-size:.72rem;padding:4px!important;min-width:35px}
+  #game .top{left:2%;right:2%;padding:6px 7px;gap:6px}#game .top .brand svg{width:25px}#game .top .brand{font-size:.82rem;gap:3px}#game .top .brand small{font-size:.44rem;letter-spacing:.08em}
+  #game .stats div{min-width:29px;padding-inline:4px}#game .stats{gap:1px}#game .top .headActions{gap:2px}
+  #intro small{line-height:1.5}#intro{top:max(115px,19%);padding:18px}
+}
+@media(max-width:355px){#game .top .brand svg{display:none}#onlinePanel .online-grid{grid-template-columns:1fr}}
+@media(max-height:530px){#game[data-mode=online][data-controls=true] #hint{bottom:165px}#onlineBar{bottom:7px}}

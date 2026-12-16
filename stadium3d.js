@@ -98,7 +98,7 @@ window.Derby3D = (() => {
       for(let row=0;row<7;row++){
         const z=start+3+row*1.75,y=1.23+row*.81;
         Box(0,y-.38,z,2*w,.75,1.77,row%2?'#333c52':'#293547');
-        for(let u=-w+1;u<w;u+=gpu?1.15:2.9){
+        for(let u=-w+1;u<w;u+=gpu?1.15:4.1){
           if(rand()<.18||Math.abs(u%13)<.77)continue;
           const coat=['#8cacc1','#6a6fa6','#b64152','#d2dab5','#414a68','#7181b5','#579584','#dc966f'][(rand()*8)|0];
           Box(u,y+.50,z,.47,.61,.34,coat);
@@ -118,7 +118,7 @@ window.Derby3D = (() => {
     }
     return m;
   }
-  function person(m,a,c,active,time){
+  function person(m,a,c,active,time,lite){
     const skin=['#ddb595','#a67158','#e0b18b','#95664f'][a.skin??a.n%4],hair=['#23232c','#633824','#ad803d','#30283c'][a.hair??a.n%4];
     const angle=Math.atan2(a.fx,a.fz),cs=Math.cos(angle),sn=Math.sin(angle);
     const was=a.drawStep??a.step;a.drawStep=a.step;
@@ -127,10 +127,10 @@ window.Derby3D = (() => {
     const P=(x,y,z)=>[a.x+x*cs+z*sn,y,a.z-x*sn+z*cs];
     const U=(x,y,z,rx,ry,rz,c,n=4,k=8)=>oval(m,...P(x,y,z),rx,ry,rz,c,angle,n,k);
     const B=(x,y,z,w,h,d,c,e=false)=>block(m,...P(x,y,z),w,h,d,c,e,angle);
-    const limb=(p,q,r,c,end=r)=>beam(m,P(...p),P(...q),r,c,6,end);
+    const limb=(p,q,r,c,end=r)=>beam(m,P(...p),P(...q),r,c,lite?4:6,end);
     shadow(m,a.x+.2,a.z+.12,.87,.70);
     if(active){ring(m,a.x,.043,a.z,1.04,.12,'#dbfb65',22)}
-    U(0,2.19+bob,0,.54,.69,.33,c,5,10);
+    U(0,2.19+bob,0,.54,.69,.33,c,lite?3:5,lite?7:10);
     B(0,1.66+bob,0,.8,.44,.52,'#192334');
     for(const s of [-1,1]){
       const swing=Math.sin(phase)*stride*s,kick=a.kick>0&&s>0?.74*Math.sin(Math.min(1,a.kick/.27)*PI*.8):0;
@@ -146,10 +146,10 @@ window.Derby3D = (() => {
       U(...hand,.104,.152,.106,skin,3,7);
     }
     limb([0,2.76+bob,0],[0,3.02+bob,0],.164,skin,.15);
-    U(0,3.22+bob,.026,.287,.34,.254,skin,6,10);
-    U(0,3.37+bob,-.042,.293,.245,.254,hair,4,9);
+    U(0,3.22+bob,.026,.287,.34,.254,skin,lite?4:6,lite?7:10);
+    U(0,3.37+bob,-.042,.293,.245,.254,hair,lite?3:4,lite?6:9);
     U(0,3.18+bob,.239,.076,.071,.063,skin,3,7);
-    for(const side of [-1,1]){U(side*.107,3.261+bob,.241,.042,.022,.022,'#e7ddc5',3,6);U(side*.107,3.260+bob,.263,.018,.016,.011,'#253344',3,5);}
+    if(!lite)for(const side of [-1,1]){U(side*.107,3.261+bob,.241,.042,.022,.022,'#e7ddc5',3,6);U(side*.107,3.260+bob,.263,.018,.016,.011,'#253344',3,5);}
     const col=c==='#e8f6f8'?'#282132':'#f2f3de';
     B(0,2.34+bob,.306,.265,.092,.035,col,true);
     const digits={'1':[[1,0,1,4],[0,4,2,4]],'4':[[0,0,0,2],[0,2,2,2],[2,0,2,4]],'7':[[0,0,2,0],[2,0,2,4]],'9':[[0,0,2,0],[0,0,0,2],[0,2,2,2],[2,0,2,4]],'0':[[0,0,2,0],[0,4,2,4],[0,0,0,4],[2,0,2,4]]};
@@ -186,10 +186,11 @@ window.Derby3D = (() => {
     gl.useProgram(p);gl.enable(gl.DEPTH_TEST);gl.clearColor(0,0,0,0);
     const A=gl.getAttribLocation(p,'a'),B=gl.getAttribLocation(p,'b'),M=gl.getUniformLocation(p,'M');
     const s=gl.createBuffer(),d=gl.createBuffer(),verts=new Float32Array(stadium(true));
+    let previous=null;
     gl.bindBuffer(gl.ARRAY_BUFFER,s);gl.bufferData(gl.ARRAY_BUFFER,verts,gl.STATIC_DRAW);gl.enableVertexAttribArray(A);gl.enableVertexAttribArray(B);
     function draw(buffer,len){gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.vertexAttribPointer(A,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(B,3,gl.FLOAT,false,24,12);gl.drawArrays(gl.TRIANGLES,0,len/6)}
     return (canvas,c,stream)=>{gl.viewport(0,0,canvas.width,canvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniformMatrix4fv(M,false,c.m);draw(s,verts.length);
-      gl.bindBuffer(gl.ARRAY_BUFFER,d);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(stream),gl.DYNAMIC_DRAW);draw(d,stream.length)};
+      if(stream!==previous){gl.bindBuffer(gl.ARRAY_BUFFER,d);gl.bufferData(gl.ARRAY_BUFFER,stream instanceof Float32Array?stream:new Float32Array(stream),gl.DYNAMIC_DRAW);previous=stream}draw(d,stream.length)};
   }
   function cpuView(g){
     const base=stadium(false),cache=new Map();
@@ -221,12 +222,13 @@ window.Derby3D = (() => {
     try{const gl=main.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:false,preserveDrawingBuffer:false});if(!gl)throw Error('No WebGL');render=gpuView(gl);main.addEventListener('webglcontextlost',e=>{e.preventDefault();enableCPU()},{once:true});}
     catch{enableCPU()}
     let w=1,h=1,c,pos,target,tactical=false,previousMode='',last=-10;
-    const resize=()=>{w=Math.max(1,main.clientWidth);h=Math.max(1,main.clientHeight);const d=Math.min(devicePixelRatio||1,1.55,1600/w,1080/h);
+    let quality='auto',mesh=null,meshAt=-10,meshMode='';
+    const resize=()=>{w=Math.max(1,main.clientWidth);h=Math.max(1,main.clientHeight);const d=Math.min(devicePixelRatio||1,quality==='fast'?.86:backend==='software'?1.0:1.30,(quality==='fast'?1050:1500)/w,(quality==='fast'?730:960)/h);
       for(const el of [main,fallback]){el.width=Math.round(w*d);el.height=Math.round(h*d);}
     };
     function draw(s){
       const {mode,player,ball,time}=s,wide=w>h;
-      if(backend==='software'&&time-last<.031&&mode===previousMode)return;
+      if(backend==='software'&&time-last<(s.networked?.043:.033)&&mode===previousMode)return;
       const step=Math.max(.015,Math.min(.05,time-last));last=time;
       let P,T;
       if(mode==='intro'){const a=-.41+Math.sin(time*.11)*.25;P=[Math.sin(a)*48,20.5,Math.cos(a)*49];T=[-5,1,-11];}
@@ -235,7 +237,10 @@ window.Derby3D = (() => {
       else {const x=player.x*.80,z=player.z;P=[x,wide?8.8:10,z+(wide?15.5:17)];T=[x*.98,1.1,z-(wide?10:8)];}
       const fast=1-Math.exp(-step*6);
       if(mode!==previousMode||!pos){pos=P;target=T;previousMode=mode;}else{pos=pos.map((v,i)=>exp(v,P[i],fast));target=target.map((v,i)=>exp(v,T[i],fast));}
-      c=camera(pos,target,w,h);const m=[];
+      c=camera(pos,target,w,h);
+      const lite=quality==='fast'||backend==='software';
+      if(!mesh||meshMode!==mode||backend==='software'||!s.networked||time-meshAt>=(lite?.057:.032)){
+      const m=[];
       if(mode==='hub'||mode==='intro'){
         for(const z of s.zones){ring(m,z.x,.048,z.z,4.16,.17,z.c,30);ring(m,z.x,.036,z.z,3.65,.09,scale(z.c,.72),30);
           for(const side of [-1,1]){const a=z.x+side*3.4;block(m,a,.65,z.z-2.35,.34,1.3,.42,'#263749');block(m,a,1.28,z.z-2.35,.39,.14,.47,z.c,true);}
@@ -252,11 +257,13 @@ window.Derby3D = (() => {
         for(let i=0;i<20;i++){const a=i*TAU/20,b=(i+1)*TAU/20,r=.49;beam(m,[x+Math.cos(a)*r,y+Math.sin(a)*r,z],[x+Math.cos(b)*r,y+Math.sin(b)*r,z],.065,'#d9fb67',3,.065,true);}
         for(let p=0;p<1;p+=.0625){const zz=exp(10,z,p),xx=x*p;line(m,xx,zz,xx+x*.019,zz-.78,.066,'#a7d068',.04);}
       }
-      for(const a of s.actors)person(m,a,a.color||(a.side?'#399bfd':s.color),a===player&&mode!=='intro',time);
+      for(const a of s.actors)person(m,a,a.color||(a.side?'#399bfd':s.color),a===player&&mode!=='intro',time,lite);
       shadow(m,ball.x,ball.z,.51,.38);
-      oval(m,ball.x,Math.max(.42,ball.y),ball.z,.405,.405,.405,'#f5f4df',time*(ball.owner?2:6),7,12,true,time*(ball.owner?2:8));
+      oval(m,ball.x,Math.max(.42,ball.y),ball.z,.405,.405,.405,'#f5f4df',time*(ball.owner?2:6),lite?5:7,lite?8:12,true,time*(ball.owner?2:8));
       for(const p of s.particles.slice(-35))block(m,p.x,p.y,p.z,.09+p.t*.16,.12,.10,p.c,true,p.t*3);
-      render(canvas,c,m);
+      mesh=backend==='webgl'?new Float32Array(m):m;meshAt=time;meshMode=mode;
+      }
+      render(canvas,c,mesh);
       for(const zone of s.zones){
         if(mode!=='hub')continue;
         const p=cv(c,zone.x,1.12,zone.z),el=s.markers.get(zone.id);
@@ -265,7 +272,7 @@ window.Derby3D = (() => {
         if(!el.hidden){el.style.setProperty('--xx',x+'px');el.style.setProperty('--yy',y+'px')}
       }
     }
-    return {resize,draw,project(x,y,z){if(!c)return null;const p=cv(c,x,y,z);return p[2]<near?null:pixel(c,p)},toggle(){tactical=!tactical;return tactical},get backend(){return backend}};
+    return {resize,draw,quality(value){if(quality!==value){quality=value;mesh=null;resize()}},project(x,y,z){if(!c)return null;const p=cv(c,x,y,z);return p[2]<near?null:pixel(c,p)},toggle(){tactical=!tactical;return tactical},get backend(){return backend}};
   }
   const aimX=a=>a*8.4;
   return {create};

@@ -251,7 +251,7 @@ $('help').onclick=controlsHelp;
 addEventListener('resize',layout);base();layout();write();setMode('intro');requestAnimationFrame(frame);
 
 window.derbyBridge={
-  bind(value){online=value}, enter(){setMode('online')}, exit(){hub()},
+  bind(value){online=value}, quality:mode=>scene.quality(mode), enter(){setMode('online')}, exit(){hub()},
   move:()=>overlay()?{x:0,z:0,run:false}:{...moveInput(),run:keys.has('shift')||control.run||padVector.run},
   resetInputs,announce,beep,label,
   shotActive:()=>charge!==null,

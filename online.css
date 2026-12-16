@@ -49,3 +49,8 @@
 }
 @media(max-width:355px){#game .top .brand svg{display:none}#onlinePanel .online-grid{grid-template-columns:1fr}}
 @media(max-height:530px){#game[data-mode=online][data-controls=true] #hint{bottom:165px}#onlineBar{bottom:7px}}
+#onlineQuality{min-height:38px;padding:.35rem .65rem;background:#0c2424e7;pointer-events:auto;font-size:.74rem;color:#e6ffd1}
+#onlineQuality[aria-pressed=true]{border-color:#c8fe77;color:#daff91}
+#onlinePing{direction:ltr;white-space:nowrap;font-size:.69rem;color:#d8fab5;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #031719;min-width:32px}
+#onlinePing[data-bad=true]{color:#ffc58c}
+@media(max-width:540px){#onlineBar{gap:5px}#onlineStatus{font-size:.74rem;padding:.34rem .5rem}#onlineQuality{padding:.4rem .45rem}.stamina{width:15%}}

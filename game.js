@@ -179,7 +179,7 @@ const pad=$('pad');let stick=null;
 const physical={KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',KeyE:'e',KeyC:'c',Space:' ',ShiftLeft:'shift',ShiftRight:'shift'};
 const handled=new Set(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift','e','c',' ','escape']);
 const keyOf=e=>physical[e.code]??e.key.toLowerCase();
-function centerStick(){const id=stick;stick=null;control.x=control.z=0;pad.firstElementChild.style.transform='';if(id!==null&&pad.hasPointerCapture(id))pad.releasePointerCapture(id)}
+function centerStick(){const id=stick;stick=null;control.x=control.z=0;pad.firstElementChild.style.transform='';online?.controlChanged();if(id!==null&&pad.hasPointerCapture(id))pad.releasePointerCapture(id)}
 function resetInputs(){keys.clear();control.run=false;padVector.x=padVector.z=0;padVector.run=false;centerStick();cancelShot()}
 addEventListener('keydown',e=>{
   const k=keyOf(e), target=e.target;
@@ -187,9 +187,10 @@ addEventListener('keydown',e=>{
   if(k===' '&&target.tagName==='BUTTON'&&target.matches(':focus-visible'))return;
   e.preventDefault();keys.add(k);
   if(e.repeat)return;
+  online?.controlChanged();
   if(k===' ')downShot('key');else if(k==='e')pass();else if(k==='c')changeCamera();else if(k==='escape'){if(mode==='online')online?.open();else hub()}
 });
-addEventListener('keyup',e=>{const k=keyOf(e);keys.delete(k);if(k===' '&&shotInput==='key'){e.preventDefault();upShot('key')}});
+addEventListener('keyup',e=>{const k=keyOf(e);keys.delete(k);online?.controlChanged();if(k===' '&&shotInput==='key'){e.preventDefault();upShot('key')}});
 addEventListener('blur',()=>{resetInputs();controller.drop()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){resetInputs();controller.drop();last=0}});
 coarse.addEventListener('change',()=>{screenControls=coarse.matches;refreshControls()});
@@ -199,7 +200,7 @@ function stickMove(e){
   const r=pad.getBoundingClientRect(),x=(e.clientX-r.x-r.width/2)/(r.width*.36),z=(e.clientY-r.y-r.height/2)/(r.height*.36),m=Math.hypot(x,z);
   const strength=clamp((m-.11)/.89,0,1);
   control.x=m?x/m*strength:0;control.z=m?z/m*strength:0;
-  pad.firstElementChild.style.transform='translate('+control.x*24+'px,'+control.z*24+'px)';
+  pad.firstElementChild.style.transform='translate('+control.x*24+'px,'+control.z*24+'px)';online?.controlChanged();
 }
 pad.addEventListener('pointerdown',e=>{if(stick!==null||e.button!==0)return;e.preventDefault();stick=e.pointerId;pad.setPointerCapture(stick);stickMove(e)});
 pad.addEventListener('pointermove',e=>{if(stick===e.pointerId)stickMove(e)});

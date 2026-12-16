@@ -234,7 +234,7 @@ window.Derby3D = (() => {
       if(mode==='intro'){const a=-.41+Math.sin(time*.11)*.25;P=[Math.sin(a)*48,20.5,Math.cos(a)*49];T=[-5,1,-11];}
       else if(mode==='penalty'){P=[aimX(s.aim)*.15,tactical?16:6.2,tactical?37:wide?28.7:29.5];T=[aimX(s.aim)*.36,1.35,tactical?-12:-8];}
       else if(tactical){P=[player.x*.32,wide?35:42,player.z*.3+38];T=[player.x*.47,0,player.z*.46-5];}
-      else {const x=player.x*.80,z=player.z;P=[x,wide?8.8:10,z+(wide?15.5:17)];T=[x*.98,1.1,z-(wide?10:8)];}
+      else {const x=player.x*(s.networked?1:.80),z=player.z;P=[x,wide?8.8:10,z+(wide?15.5:17)];T=[x*.98,1.1,z-(wide?10:8)];}
       const fast=1-Math.exp(-step*6);
       if(mode!==previousMode||!pos){pos=P;target=T;previousMode=mode;}else{pos=pos.map((v,i)=>exp(v,P[i],fast));target=target.map((v,i)=>exp(v,T[i],fast));}
       c=camera(pos,target,w,h);

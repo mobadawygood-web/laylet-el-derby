@@ -20,6 +20,7 @@ function refreshControls(){
   $('pass').hidden=mode!=='match'&&mode!=='online';$('shot').hidden=mode!=='match'&&mode!=='online'&&mode!=='penalty';$('run').hidden=mode==='penalty';
   $('shot').textContent=(mode==='match'||mode==='online')?'تسديد / قطع':'تسديد';
   $('pad').setAttribute('aria-label',mode==='penalty'?'عصا التصويب':'عصا الحركة');
+  $('skill').hidden=!['match','train','online'].includes(mode);
   game.dataset.controls=String(screenControls&&mode!=='intro');
 }
 const markers=new Map();
@@ -58,6 +59,15 @@ const o=side?e1:player;ball={x:o.x,z:o.z,y:.43,vx:0,vz:0,vy:0,owner:o,last:1.2};
 function startMatch(){kickoff();match={for:0,against:0,time:64,wait:0,ai:0,done:false};setMode('match');announce('صافرة البداية');beep(970,.19,'triangle')}
 function startPen(){base();player.z=13;ball.z=10;ball.owner=null;pen={taken:0,goals:0,anim:null,delay:0,done:false,kx:0,hit:false};actors=[player,make(0,-34,1,1)];aim=0;charge=null;setMode('penalty');announce('اختار زاوية التسديد')}
 const gates=[[-14,16],[13,8],[-12,-2],[14,-12],[0,-23]];
+let soloDash=0,soloDashCD=0;
+function dribble(){
+  if(overlay())return;
+  if(mode==='online'){online?.skill();return}
+  if((mode==='train'||mode==='match')&&soloDashCD<=0&&ball.owner===player){
+    soloDash=.30;soloDashCD=1.03;player.dash=.30;ball.last=Math.max(ball.last,.38);
+    announce('مراوغة سريعة');beep(330,.10,'triangle',.035);
+  }
+}
 function startTrain(){base();player.z=27;train={gate:0,time:34,done:false};setMode('train');announce('راوغ بالكرة بين البوابات')}
 function moveInput(){let x=control.x+padVector.x+(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0),z=control.z+padVector.z+(keys.has('s')||keys.has('arrowdown')?1:0)-(keys.has('w')||keys.has('arrowup')?1:0);const mag=Math.hypot(x,z);if(mag>1){x/=mag;z/=mag}return{x,z}}
 function move(a,x,z,s,dt){let v=Math.hypot(x,z);if(v<.04)return;if(v>1){x/=v;z/=v}a.x=clamp(a.x+x*s*dt,-30,30);a.z=clamp(a.z+z*s*dt,-35,35);a.fx=x;a.fz=z;a.step+=s*dt*.53}
@@ -115,10 +125,11 @@ function endTrain(won){train.done=true;const pay=won?55:10;const best=won?Math.r
 card(won?'تمرين متقن':'الوقت خلص',won?'أنهيت المراوغة في '+best+' ث. أفضل وقت: '+profile.trainBest+' ث.':'اعبر البوابات بالترتيب قبل ما يخلص الوقت.',[],[['تمرين تاني',startTrain],['عودة للملعب',hub]])}
 function update(dt){worldTime+=dt;if(worldTime>toastEnd)$('toast').classList.remove('show');
 kickFlash=Math.max(0,kickFlash-dt);for(const p of particles){p.t-=dt;p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.vy*dt;p.vy-=24*dt}particles=particles.filter(x=>x.t>0&&x.y>-.3);
-for(const a of actors)a.kick=Math.max(0,a.kick-dt);
+for(const a of actors){a.kick=Math.max(0,a.kick-dt);a.dash=Math.max(0,(a.dash||0)-dt)}
+soloDash=Math.max(0,soloDash-dt);soloDashCD=Math.max(0,soloDashCD-dt);
 if(overlay()||mode==='intro'||mode==='online')return;
 sim+=dt;const v=moveInput(),run=keys.has('shift')||control.run||padVector.run;
-if(mode==='hub'||mode==='train'||mode==='match'&&!match.wait&&!match.done)move(player,v.x,v.z,(12.1+profile.pace*1.28)*(run?1.44:1),dt);
+if(mode==='hub'||mode==='train'||mode==='match'&&!match.wait&&!match.done)move(player,soloDash>0&&Math.hypot(v.x,v.z)<.08?player.fx:v.x,soloDash>0&&Math.hypot(v.x,v.z)<.08?player.fz:v.z,(14+profile.pace*1.18)*(soloDash>0?1.49:run?1.37:1),dt);
 if(mode==='hub'){const z=zones.find(c=>dist(player,c)<4.3);if(!z)zoneLock='';if(z&&z.id!==zoneLock&&worldTime>enterAfter)openZone(z.id)}
 if(mode==='train'&&!train.done){train.time-=dt;if(train.time<=0){endTrain(false);return}const [x,z]=gates[train.gate];if(dist(player,{x,z})<3.9){stars(x,z,'#a2f9ff',14);beep(656);train.gate++;if(train.gate===gates.length){endTrain(true);return}}}
 if(mode==='penalty'&&!pen.done){
@@ -176,8 +187,8 @@ for(const z of zones){const b=document.createElement('button');b.className='mark
 for(const z of [...zones,{id:'hub',label:'الملعب',ico:'⌂',c:'#91b8a8'}]){
 const b=document.createElement('button');b.dataset.zone=z.id;b.style.setProperty('--tone',z.c);b.innerHTML='<b aria-hidden="true">'+z.ico+'</b><span>'+z.label+'</span>';b.onclick=()=>z.id==='hub'?hub():openZone(z.id);$('nav').append(b)}
 const pad=$('pad');let stick=null;
-const physical={KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',KeyE:'e',KeyC:'c',Space:' ',ShiftLeft:'shift',ShiftRight:'shift'};
-const handled=new Set(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift','e','c',' ','escape']);
+const physical={KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',KeyE:'e',KeyQ:'q',KeyC:'c',Space:' ',ShiftLeft:'shift',ShiftRight:'shift'};
+const handled=new Set(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift','e','q','c',' ','escape']);
 const keyOf=e=>physical[e.code]??e.key.toLowerCase();
 function centerStick(){const id=stick;stick=null;control.x=control.z=0;pad.firstElementChild.style.transform='';online?.controlChanged();if(id!==null&&pad.hasPointerCapture(id))pad.releasePointerCapture(id)}
 function resetInputs(){keys.clear();control.run=false;padVector.x=padVector.z=0;padVector.run=false;centerStick();cancelShot()}
@@ -188,7 +199,7 @@ addEventListener('keydown',e=>{
   e.preventDefault();keys.add(k);
   if(e.repeat)return;
   online?.controlChanged();
-  if(k===' ')downShot('key');else if(k==='e')pass();else if(k==='c')changeCamera();else if(k==='escape'){if(mode==='online')online?.open();else hub()}
+  if(k===' ')downShot('key');else if(k==='e')pass();else if(k==='q')dribble();else if(k==='c')changeCamera();else if(k==='escape'){if(mode==='online')online?.open();else hub()}
 });
 addEventListener('keyup',e=>{const k=keyOf(e);keys.delete(k);online?.controlChanged();if(k===' '&&shotInput==='key'){e.preventDefault();upShot('key')}});
 addEventListener('blur',()=>{resetInputs();controller.drop()});
@@ -215,13 +226,13 @@ function bindHold(id,start,end,cancel){
 bindHold('shot',downShot,upShot,n=>{if(shotInput===n)cancelShot()});
 $('shot').onclick=e=>{if(e.detail===0){downShot('button');upShot('button')}};
 bindHold('run',()=>control.run=true,()=>control.run=false,()=>control.run=false);
-$('pass').onclick=e=>{pass();if(e.detail>0)can.focus({preventScroll:true})};$('start').onclick=begin;$('club').onclick=club;$('camera').onclick=changeCamera;$('sound').onclick=()=>{muted=!muted;$('sound').setAttribute('aria-pressed',String(!muted));$('sound').setAttribute('aria-label',muted?'تشغيل الصوت':'كتم الصوت');beep(655)};
+$('skill').onclick=e=>{dribble();if(e.detail>0)can.focus({preventScroll:true})};$('pass').onclick=e=>{pass();if(e.detail>0)can.focus({preventScroll:true})};$('start').onclick=begin;$('club').onclick=club;$('camera').onclick=changeCamera;$('sound').onclick=()=>{muted=!muted;$('sound').setAttribute('aria-pressed',String(!muted));$('sound').setAttribute('aria-label',muted?'تشغيل الصوت':'كتم الصوت');beep(655)};
 $('dialog').addEventListener('close',()=>{if((mode==='penalty'&&pen?.done)||(mode==='match'&&match?.done)||(mode==='train'&&train?.done))hub();else can.focus({preventScroll:true})});
 function begin(){hub();announce('اختار أي محطة أو امشِ ناحيتها')}
 function controlsHelp(){
-  card('التحكم','كمبيوتر: الأسهم أو WASD للحركة، Space للتسديد، E للتمرير، Shift للجري و C للكاميرا.',[
+  card('التحكم','كمبيوتر: الأسهم أو WASD للحركة، Space للتسديد أو قطع الكرة، E للتمرير، Q للمراوغة، Shift للجري و C للكاميرا.',[
     ['الموبايل','حرّك العصاية على الشمال؛ في الجزاء حرّكها يمين وشمال للتصويب.','',null,null,true],
-    ['الدراع','العصاية الشمال أو الأسهم للحركة. A / × تسديد، X / □ تمرير، RB / R1 سرعة، Y / △ كاميرا.','',null,null,true],
+    ['الدراع','العصاية الشمال أو الأسهم للحركة. A / × تسديد، X / □ تمرير، RB / R1 سرعة، LT / L2 مراوغة، Y / △ كاميرا.','',null,null,true],
     ['قائمة الدراع','زر Menu / Options أو LB / L1 يفتح المحطات. A / × اختيار و B / ○ رجوع.','',null,null,true]
   ]);
 }
@@ -241,7 +252,7 @@ const controller=window.DerbyPad({
   },
   vector(x,z,run){padVector.x=x;padVector.z=z;padVector.run=run},
   cancel:()=>{if(shotInput==='gamepad')cancelShot()},
-  start:begin, camera:changeCamera, pass, menu:controllerMenu, back:()=>mode==='online'?online?.open():hub(),
+  start:begin, camera:changeCamera, pass, skill:dribble, menu:controllerMenu, back:()=>mode==='online'?online?.open():hub(),
   down:()=>downShot('gamepad'),up:()=>upShot('gamepad'),
   close:()=>{const box=$('onlineDialog').open?$('onlineDialog'):$('dialog');box.close()},
   focus(dir){const list=menuOptions(),idx=list.indexOf(document.activeElement);

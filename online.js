@@ -13,7 +13,7 @@
   const dig=s=>String(s).replace(/[٠-٩]/g,x=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(x))).replace(/[۰-۹]/g,x=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(x))).replace(/[^\d]/g,'').slice(0,4);
   const storage={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch{}}};
   const key='derbyOnline:identity:v1', roomKey='derbyOnline:room:v1';
-  let token=storage.get(key), player=null, r=null, selected='home', alertEl, busy=false, timer, generation=0, failures=0, knownRev=-1, packetAt=0, seenMatch='', notice=0, inMatch=false, viewKey='', shot=0, passN=0, power=.62;
+  let token=storage.get(key), player=null, r=null, selected='home', alertEl, busy=false, timer, generation=0, failures=0, knownRev=-1, packetAt=0, seenMatch='', notice=0, inMatch=false, viewKey='', shot=0, passN=0, skillN=0, power=.62, skillAt=0;
   let testPending=null;
   const remoteActors=new Map(), labels=new Map();
   const ballView={x:0,y:.42,z:0};
@@ -128,6 +128,16 @@
       wrap.append(tag(node('div',null,'ol-up'),node('span',label+' · '+n+' / ٢٠'),up));
     }
     panel.append(wrap);
+    const rewardBox=box('كود المكافأة','لو معاك كود، اكتبه هنا. كل كود يتستخدم مرة واحدة لكل لاعب.');
+    const ff=node('form'),pin=node('input'),activate=node('button','استخدم الكود');
+    ff.className='ol-redeem';pin.type='password';pin.inputMode='numeric';pin.autocomplete='off';pin.maxLength=4;pin.required=true;pin.pattern='[0-9]{4}';
+    pin.oninput=()=>{pin.value=dig(pin.value)};
+    activate.type='submit';
+    ff.onsubmit=e=>{e.preventDefault();if(busy)return;const entered=dig(pin.value);pin.value='';void task(async()=>{
+      const result=await request('redeem',{code:entered});storeProfile(result);render('profile');say('اتضافت لك '+result.award+' نقطة تطوير.');
+    },activate)};
+    ff.append(field('كود المكافأة السري',pin),activate);rewardBox.append(ff);panel.append(rewardBox);
+
   }
   function joinURL(){
     const link=new URL(location.href);link.hash='';link.search='';link.searchParams.set('room',r.code);return link.href;
@@ -160,13 +170,13 @@
     panel.append(bar);
     if(lobby)panel.append(node('p','لما الماتش يبدأ، اللي مش جوّه الأوضة يستنى الجولة تخلص. ممكن تختبر الروبوتات لوحدك كمان.','ol-caption'));
   }
-  function countersReset(){shot=passN=0;power=.62;notice=0;remoteActors.clear();knownRev=-1;lastDraw=0;prediction=null;drawFrames=0;fpsStart=0;pulse=null;ackTap=0;lastMove={x:0,z:0,run:false};}
+  function countersReset(){shot=passN=skillN=0;skillAt=0;power=.62;notice=0;remoteActors.clear();knownRev=-1;lastDraw=0;prediction=null;drawFrames=0;fpsStart=0;pulse=null;ackTap=0;lastMove={x:0,z:0,run:false};}
   function apply(v){
     storeProfile(v);
     const next=v.room;if(!next||(r&&r.code===next.code&&next.rev<r.rev))return;
     const changed=next.match?.id||'';
     if(changed!==seenMatch){seenMatch=changed;countersReset();match=null}
-    r=next;ackTap=Math.max(ackTap,v.input?.tap||0);if(pulse&&ackTap>=pulse.id)pulse=null;previewProfile=new Map(r.members.map(x=>['p'+x.slot,x]));shot=Math.max(shot,v.input?.shot||0);passN=Math.max(passN,v.input?.pass||0);
+    r=next;ackTap=Math.max(ackTap,v.input?.tap||0);if(pulse&&ackTap>=pulse.id)pulse=null;previewProfile=new Map(r.members.map(x=>['p'+x.slot,x]));shot=Math.max(shot,v.input?.shot||0);passN=Math.max(passN,v.input?.pass||0);skillN=Math.max(skillN,v.input?.skill||0);
     if(next.match&&next.rev>=knownRev){
       if(next.rev!==knownRev){knownRev=next.rev;packetAt=performance.now()}
       match=next.match;
@@ -193,7 +203,7 @@
     const sent=seqNext(), tap=pulse;
     timer=setTimeout(()=>poll(g),failures?Math.min(1800,interval+failures*210):interval);
     try{
-      const data=await request('sync',{code:r.code,input:{...bridge.move(),shot,pass:passN,power,seq:sent,tap:tap?.id||0,tx:tap?.x||0,tz:tap?.z||0}});
+      const data=await request('sync',{code:r.code,input:{...bridge.move(),shot,pass:passN,skill:skillN,power,seq:sent,tap:tap?.id||0,tx:tap?.x||0,tz:tap?.z||0}});
       if(g!==generation)return;
       const t=performance.now(),ms=t-now, prev=rtt||ms;
       rtt=prev*.82+ms*.18;jitter=jitter*.8+Math.abs(ms-prev)*.2;lastNet=t;
@@ -238,9 +248,10 @@
       e.x=a.x;e.z=a.z;e.fx=a.fx;e.fz=a.fz;e.step=a.step;e.kick=a.kick;
       return;
     }
-    const m=Math.max(1,Math.hypot(move.x,move.z)), rate=(11.8+(player?.pace||0)*.125)*(move.run&&a.stam>.11?1.31:1)*(match.ball.owner===a.id?.92:1);
+    const m=Math.max(1,Math.hypot(move.x,move.z)), mineBall=match.ball.owner===a.id, quick=mineBall&&((a.dash||0)>0||performance.now()-skillAt<300), rate=(14.5+(player?.pace||0)*.15)*(quick?1.54:move.run&&a.stam>.11?1.35:1)*(mineBall?.95:1);
     const damp=1-Math.exp(-12*dt);
-    prediction.vx+=(move.x/m*rate-prediction.vx)*damp;prediction.vz+=(move.z/m*rate-prediction.vz)*damp;
+    const direction=quick&&Math.hypot(move.x,move.z)<.10?{x:e.fx||.68,z:e.fz||-.42}:move;
+    prediction.vx+=(direction.x/m*rate-prediction.vx)*damp;prediction.vz+=(direction.z/m*rate-prediction.vz)*damp;
     if(prediction.rev!==knownRev){
       const lead=clip(rtt/1400,.03,.36), k=actual>7?.40:actual>3?.24:.11;
       e.x+=(a.x+a.vx*lead-e.x)*k;e.z+=(a.z+a.vz*lead-e.z)*k;
@@ -256,7 +267,7 @@
     const now=performance.now(), lag=Math.max(0,now-packetAt), age=clip((lag+Math.min(115,rtt*.38))/1000,0,jitter>90?.15:.25), dt=clip((now-(lastDraw||now-16))/1000,.001,.062);
     lastDraw=now;controlChanged();
     if(!fpsStart)fpsStart=now;
-    drawFrames++;if(now-fpsStart>=1000){showFps=Math.round(drawFrames*1000/(now-fpsStart));drawFrames=0;fpsStart=now}
+
     const snap=1-Math.exp(-dt*(jitter>70?9:14));
     const self='p'+r.slot, move=bridge.move(), look=previewProfile;
     const avatars=match.actors.map(a=>{
@@ -269,7 +280,7 @@
         e.x+=(nextX-e.x)*k;e.z+=(nextZ-e.z)*k;
         e.fx=a.fx;e.fz=a.fz;e.step=a.step+age*Math.hypot(a.vx,a.vz)*.56;e.kick=Math.max(0,a.kick-age);
       }
-      e.color=a.side?'#399bfd':skin?colors[skin.shirt]:'#d8f78a';e.skin=skin?.skin;e.hair=skin?.hair;
+      e.color=a.side?'#399bfd':skin?colors[skin.shirt]:'#d8f78a';e.skin=skin?.skin;e.hair=skin?.hair;e.dash=Math.max(0,(a.dash||0)-age,mine&&skillAt>0?(.30-(now-skillAt)/1000):0);
       return e;
     });
     const b=match.ball, owner=remoteActors.get(b.owner);
@@ -278,7 +289,9 @@
     ballView.x+=(targetX-ballView.x)*ballRate;ballView.z+=(targetZ-ballView.z)*ballRate;ballView.y+=(b.y-ballView.y)*ballRate;
     const who=remoteActors.get(self)??avatars[0];
     if(!who)return false;
-    scene.draw({mode:'match',player:who,actors:avatars,ball:{...ballView,owner},zones:[],markers:new Map(),gates:[],particles:[],color:'#df3850',time:t,networked:true});
+    const rendered=scene.draw({mode:'match',player:who,actors:avatars,ball:{...ballView,owner},zones:[],markers:new Map(),gates:[],particles:[],color:'#df3850',time:t,networked:true});
+    if(rendered!==false)drawFrames++;
+    if(now-fpsStart>=1000){showFps=Math.round(drawFrames*1000/(now-fpsStart));drawFrames=0;fpsStart=now;}
     for(const [id,m] of look){
       const a=remoteActors.get(id);if(!a)continue;
       let e=labels.get(id);if(!e){e=node('span',m.name,'ol-world');e.dataset.self=String(id===self);names.append(e);labels.set(id,e)}
@@ -297,10 +310,19 @@
     bridge.label('onlineStatus','الأوضة '+r.code+' · ريت '+(player?.rating??40));
     const stalled=lastNet&&performance.now()-lastNet>1200;
     const ping=$('onlinePing');bridge.label('onlineFPS',showFps?showFps+' FPS':'');bridge.label('onlinePing',stalled?'الاتصال ضعيف':rtt?Math.round(rtt/10)*10+' ms':'');ping.dataset.bad=String(Boolean(stalled||rtt>280));
-    bridge.label('hint',match.wait>0?match.event:match.ball.owner==='p'+r.slot?'الكورة معاك: سدّد أو مرّر لصاحبك.':'اتحرك عشان تفتح مساحة، أو اضغط تسديد وإنت قريب عشان تقطع الكرة.');
+    bridge.label('hint',match.wait>0?match.event:match.ball.owner==='p'+r.slot?'الكورة معاك: E تمرير سريع · Q مراوغة.':'قرّب من البوت واضغط تسديد / قطع عشان تاخد الكورة.');
+    $('skill').classList.toggle('skill-ready',(a?.dashCD??0)===0&&match.ball.owner==='p'+r.slot);
     $('onlineEnergy').style.transform='scaleX('+(a?.stam??1)+')';
   }
-  bridge.bind({open,draw,hud,controlChanged,canPlay:()=>inMatch&&match&&!match.done&&match.wait<=0,
+  function skill(){
+    if(!inMatch||!match||match.done||match.wait>0)return;
+    const a=match.actors.find(x=>x.id==='p'+r.slot);
+    if(match.ball.owner!=='p'+r.slot){bridge.announce('لازم الكورة تبقى معاك عشان تراوغ.');return}
+    if((a?.dashCD||0)>.10||performance.now()-skillAt<700||a?.stam<.14)return;
+    skillAt=performance.now();skillN++;kickNetwork();
+    bridge.beep(360,.10,'triangle',.037);
+  }
+  bridge.bind({open,draw,hud,controlChanged,skill,canPlay:()=>inMatch&&match&&!match.done&&match.wait<=0,
     shoot:p=>{if(inMatch&&match&&!match.done){power=p;shot++;kickNetwork()}},
     pass:()=>{if(inMatch&&match&&!match.done&&match.wait<=0){passN++;kickNetwork()}}
   });

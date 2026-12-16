@@ -56,3 +56,10 @@
 @media(max-width:540px){#onlineBar{gap:5px}#onlineStatus{font-size:.74rem;padding:.34rem .5rem}#onlineQuality{padding:.4rem .45rem}.stamina{width:15%}}
 #onlineFPS{direction:ltr;white-space:nowrap;color:#c9e8f3;min-width:38px;font-size:.69rem;font-variant-numeric:tabular-nums}
 @media(max-width:390px){#onlineBar{gap:4px}#onlineFPS,#onlinePing{font-size:.61rem;min-width:0}#onlineBar .stamina{display:none}}
+#onlinePanel .ol-redeem{display:grid;grid-template-columns:minmax(85px,1fr) auto;gap:9px;align-items:end}
+#onlinePanel .ol-redeem label{margin:0}
+#onlinePanel .ol-redeem input{direction:ltr;letter-spacing:.44em;text-align:center}
+#onlinePanel .ol-card+.ol-card{margin-top:.65rem}
+#onlinePanel .online-grid>.ol-card+.ol-card{margin-top:0}
+#game[data-mode=online] .touchBtns{display:grid;grid-template-columns:auto auto}
+#skill.skill-ready{border-color:#7de5ff;color:#bcedff}

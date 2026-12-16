@@ -1,7 +1,7 @@
 'use strict';
 // Browser-standard controller mapping (Xbox / PlayStation layout).
 window.DerbyPad = function makeController(api, read = () => navigator.getGamepads?.() ?? []) {
-  const A=0,B=1,X=2,Y=3,LB=4,RB=5,RT=7,START=9,UP=12,DOWN=13,LEFT=14,RIGHT=15;
+  const A=0,B=1,X=2,Y=3,LB=4,RB=5,LT=6,RT=7,START=9,UP=12,DOWN=13,LEFT=14,RIGHT=15;
   let index=null, previous=[], menuDirection=0, nextMove=0, shooting=false;
   const idle=()=>api.vector(0,0,false);
   function drop(){
@@ -40,7 +40,7 @@ window.DerbyPad = function makeController(api, read = () => navigator.getGamepad
       }else{
         api.vector(x,z,Boolean(pressed[RB]||pressed[RT]));
         if(hit(Y))api.camera();
-        if(hit(X))api.pass();
+        if(hit(X))api.pass();if(hit(LT))api.skill?.();
         if(hit(A)){shooting=true;api.down();}
         if(release(A)&&shooting){shooting=false;api.up();}
       }

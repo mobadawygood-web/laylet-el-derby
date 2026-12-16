@@ -130,6 +130,7 @@ window.Derby3D = (() => {
     const limb=(p,q,r,c,end=r)=>beam(m,P(...p),P(...q),r,c,lite?4:6,end);
     shadow(m,a.x+.2,a.z+.12,.87,.70);
     if(active){ring(m,a.x,.043,a.z,1.04,.12,'#dbfb65',22)}
+    if(a.dash>0){ring(m,a.x-a.fx*.32,.061,a.z-a.fz*.32,1.0+(.34-a.dash)*2.3,.13,'#78e9ff',24);}
     U(0,2.19+bob,0,.54,.69,.33,c,lite?3:5,lite?7:10);
     B(0,1.66+bob,0,.8,.44,.52,'#192334');
     for(const s of [-1,1]){
@@ -228,7 +229,7 @@ window.Derby3D = (() => {
     };
     function draw(s){
       const {mode,player,ball,time}=s,wide=w>h;
-      if(backend==='software'&&time-last<(s.networked?.043:.033)&&mode===previousMode)return;
+      if(backend==='software'&&time-last<(s.networked?.040:.033)&&mode===previousMode)return false;
       const step=Math.max(.015,Math.min(.05,time-last));last=time;
       let P,T;
       if(mode==='intro'){const a=-.41+Math.sin(time*.11)*.25;P=[Math.sin(a)*48,20.5,Math.cos(a)*49];T=[-5,1,-11];}
@@ -271,6 +272,7 @@ window.Derby3D = (() => {
         const [x,y]=pixel(c,p);el.hidden=x<35||x>w-35||y<87||y>h-108;
         if(!el.hidden){el.style.setProperty('--xx',x+'px');el.style.setProperty('--yy',y+'px')}
       }
+      return true;
     }
     return {resize,draw,quality(value){if(quality!==value){quality=value;mesh=null;resize()}},project(x,y,z){if(!c)return null;const p=cv(c,x,y,z);return p[2]<near?null:pixel(c,p)},toggle(){tactical=!tactical;return tactical},get backend(){return backend}};
   }
